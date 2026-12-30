@@ -9,7 +9,7 @@
   <title>桦力 BOM</title>
   <link rel="icon" type="image/png" href="./bom-icons/020.png">
   <link rel="stylesheet" href="./query.css?v=eb91e0d04752b5b7">
-  <script defer src="./query.js?v=04b6365391d7c5ac"></script>
+  <script defer src="./query.js?v=b9da5897fc1b0701"></script>
 </head>
 <body><main id="gate">
   <section class="login-card" aria-labelledby="login-title">
@@ -26,17 +26,17 @@
         <g fill="#16334a"><circle cx="114" cy="27" r="3"/><circle cx="17" cy="66" r="3"/><circle cx="88" cy="40" r="3"/><circle cx="159" cy="54" r="3"/></g>
       </svg>
     </header>
-    <form id="login-form" method="post">
+    <form id="login-form" method="post" autocomplete="on">
       <label for="login-user" data-text="loginUser">账号</label>
-      <input id="login-user" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required>
+      <input id="login-user" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" required>
       <label for="login-password" data-text="loginPassword">密码</label>
       <div class="login-secret">
-        <input type="password" id="login-password" autocomplete="current-password" required>
+        <input type="password" id="login-password" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
         <button type="button" id="show-password" data-text="revealPass" aria-pressed="false">显示</button>
       </div>
       <p id="login-feedback" role="alert" hidden></p>
       <button type="submit" id="sign-in" class="primary" data-text="signIn">登录查询</button>
-      <p class="login-help" data-text="loginHelp">请使用管理员分配的账号，忘记密码请联系管理员。</p>
+      <p class="login-help" data-text="loginHelp">忘记密码请联系管理员。</p>
       <noscript>请在浏览器中启用 JavaScript 后重新打开。</noscript>
     </form>
   </section>

@@ -370,7 +370,7 @@ Object.assign(text,{
   revealPass:["显示","Show","Hiện"],maskPass:["隐藏","Hide","Ẩn"],
   signIn:["登录查询","Sign in","Đăng nhập"],signOut:["退出","Sign out","Thoát"],
   signingIn:["正在验证…","Signing in…","Đang xác thực…"],
-  loginHelp:["请使用管理员分配的账号，忘记密码请联系管理员。","Use the account provided by your administrator. Contact them if you forget your password.","Dùng tài khoản do quản trị viên cấp. Nếu quên mật khẩu, hãy liên hệ quản trị viên."],
+  loginHelp:["忘记密码请联系管理员。","Forgot your password? Contact your administrator.","Quên mật khẩu? Hãy liên hệ quản trị viên."],
   invalidAccess:["账号或密码有误，或账号未启用。","Invalid credentials or inactive account.","Sai tài khoản, mật khẩu hoặc tài khoản chưa được bật."],
   unsupported:["请用新版浏览器通过 HTTPS 打开。","Open this page in a current browser using HTTPS.","Hãy dùng trình duyệt mới và mở trang qua HTTPS."],
   noAccounts:["管理员尚未启用任何网页账号。","No accounts have been enabled yet.","Chưa có tài khoản nào được kích hoạt."],
@@ -413,9 +413,11 @@ async function readSealed(file,key,type){
   return unseal(key,new Uint8Array(await response.arrayBuffer()),type);
 }
 async function accountKey(info,user,password){
-  if(!/^[a-z0-9_.-]{3,40}$/.test(user))return null;
+  if(!user||!password)return null;
   const base=await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveKey"]);
-  const salt=Uint8Array.from([...decode64(info.salt),0,...encoder.encode(user)]);
+  const prefix=decode64(info.salt),name=encoder.encode(user);
+  const salt=new Uint8Array(prefix.length+1+name.length);
+  salt.set(prefix);salt.set(name,prefix.length+1);
   const wrapping=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:info.iterations,hash:"SHA-256"},
     base,{name:"AES-GCM",length:256},false,["decrypt"]);
   for(const slot of info.slots){
@@ -476,7 +478,6 @@ function lockView(){
   state=undefined;rows=[];vietnameseRemarks={};galleryUrls=[];lastRowClick=null;
   for(const task of photos.values())task.then(url=>URL.revokeObjectURL(url)).catch(()=>{});
   photos.clear();
-  el("login-form").reset();passField.value="";
 }
 function signOut(){lockView();location.reload();}
 el("sign-out").addEventListener("click",signOut);
@@ -504,8 +505,15 @@ document.addEventListener("visibilitychange",checkPublication);
 function loginFeedback(key){
   el("login-feedback").textContent=t(key);el("login-feedback").hidden=false;
 }
+async function offerCredential(id,password){
+  if(window.top!==window||!window.PasswordCredential||!navigator.credentials?.store)return;
+  try{
+    await navigator.credentials.store(new PasswordCredential({id,password}));
+  }catch{}
+}
 el("login-form").addEventListener("submit",async event=>{
   event.preventDefault();
+  const form=event.currentTarget;
   const button=el("sign-in");
   if(button.disabled)return;
   if(!window.isSecureContext||!window.crypto?.subtle)return loginFeedback("unsupported");
@@ -513,15 +521,20 @@ el("login-form").addEventListener("submit",async event=>{
   setMask(true);
   button.disabled=true;button.textContent=t("signingIn");
   el("login-language").disabled=true;
+  const username=el("login-user").value.trim(),password=passField.value;
   try{
     const info=await getEnvelope();
     if(!info.slots.length)return loginFeedback("noAccounts");
-    const key=await accountKey(info,el("login-user").value.trim().toLowerCase(),passField.value);
+    const key=await accountKey(info,username.toLowerCase(),password);
     if(!key)return loginFeedback("invalidAccess");
     const data=JSON.parse(new TextDecoder().decode(await readSealed(info.payload,key,"catalog")));
     showUnlocked(data);
     lastSeen=Date.now();activePayload=info.payload;
-    el("login-user").value="";el("gate").hidden=true;
+    void offerCredential(username,password);
+    try{history.replaceState({view:"catalog"},"");}catch{}
+    form.remove();
+    form.reset();
+    el("gate").hidden=true;
     el("private-view").hidden=false;
     window.scrollTo(0,0);
   }catch{loginFeedback("loginError");}
